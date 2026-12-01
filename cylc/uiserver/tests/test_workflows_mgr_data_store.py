@@ -14,17 +14,12 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from functools import partial
 from getpass import getuser
-import logging
-from types import SimpleNamespace
 
 import pytest
 
 from cylc.flow.id import Tokens
 from cylc.flow.workflow_files import ContactFileFields as CFF
-
-from cylc.uiserver.workflows_mgr import WorkflowsManager
 
 """Test interaction between the workflows manager and data store."""
 
@@ -105,6 +100,7 @@ def dummy_uis():
 )
 async def test_data_store_changes(
     one_workflow_aiter,
+    dummy_uis,
     monkeypatch,
     before,
     after,
@@ -117,7 +113,7 @@ async def test_data_store_changes(
 
     workflow_name = 'register-me'
     wid = Tokens(user=getuser(), workflow=workflow_name).id
-    uiserver = dummy_uis()
+    uiserver = dummy_uis
 
     # mock the state of the data store
     ret = [
