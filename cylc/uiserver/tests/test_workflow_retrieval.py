@@ -568,6 +568,46 @@ def test_make_jobs_query_1():
     )
 
 
+def test_make_jobs_query_profiler_fields():
+    """It should return profiler fields (incl. mem_alloc) for each job."""
+    middle_values = (
+        'Task_1', 1, '[1]', 0, 1, '2022-12-14T15:00:00Z',
+        '2022-12-14T15:01:00Z', 0, '2022-12-14T15:01:00Z',
+        '2022-12-14T15:10:00Z', None, 0, 'MyPlatform', 'User', 'UsersJob',
+    )
+    conn = make_db(
+        task_entries=[
+            ('1', *middle_values),
+            ('2', *middle_values),
+        ],
+        task_events=[
+            (
+                'Task_1', '1', '2022-12-14T15:10:00Z', 1, 'message debug',
+                '_cylc_profiler: {"cpu_time": 994, "max_rss": 40064,'
+                ' "memory_allocated": 1048576}',
+            ),
+            (
+                'Task_1', '2', '2022-12-14T15:10:00Z', 1, 'message debug',
+                '_cylc_profiler: {"cpu_time": 1994, "max_rss": 50064,'
+                ' "memory_allocated": 2097152}',
+            ),
+        ],
+    )
+    workflow = Tokens('~user/workflow')
+
+    ret = run_jobs_query(
+        conn, workflow, {'mem_alloc', 'max_rss', 'cpu_time'}, []
+    )
+
+    assert [
+        (job['cycle_point'], job['mem_alloc'], job['max_rss'], job['cpu_time'])
+        for job in ret
+    ] == [
+        ('1', 1048576, 40064, 994),
+        ('2', 2097152, 50064, 1994),
+    ]
+
+
 async def test_list_elements():
     with pytest.raises(Exception) as e_info:
         await list_elements('tasks', set(), stuff=[1, 2, 3], workflows=[])

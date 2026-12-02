@@ -1034,7 +1034,7 @@ class UISTask(Task):
     )
     total_of_totals = graphene.Int(
         description=(
-            'Total of the CPU time of all jobs of all tasks in the workflow'
+            'Total of the CPU time of all jobs of all tasks in the workflow.'
             ' This is a workflow-wide value, so is the same for every task.'
         ),
     )
@@ -1054,6 +1054,7 @@ class UISJob(Job):
     run_time = graphene.Int()
     max_rss = graphene.Float()
     cpu_time = graphene.Int()
+    mem_alloc = graphene.Float()
 
 
 class UISQueries(Queries):
