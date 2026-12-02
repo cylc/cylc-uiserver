@@ -583,13 +583,17 @@ def test_make_jobs_query_profiler_fields():
         task_events=[
             (
                 'Task_1', '1', '2022-12-14T15:10:00Z', 1, 'message debug',
-                '_cylc_profiler: {"cpu_time": 994, "max_rss": 40064,'
-                ' "memory_allocated": 1048576}',
+                (
+                    '_cylc_profiler: {"cpu_time": 994, "max_rss": 40064,'
+                    ' "memory_allocated": 1048576}'
+                ),
             ),
             (
                 'Task_1', '2', '2022-12-14T15:10:00Z', 1, 'message debug',
-                '_cylc_profiler: {"cpu_time": 1994, "max_rss": 50064,'
-                ' "memory_allocated": 2097152}',
+                (
+                    '_cylc_profiler: {"cpu_time": 1994, "max_rss": 50064,'
+                    ' "memory_allocated": 2097152}'
+                ),
             ),
         ],
     )
