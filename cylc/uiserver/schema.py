@@ -1032,8 +1032,18 @@ class UISTask(Task):
     total_cpu_time = graphene.Int(
         description='Total of the CPU time of all jobs.',
     )
-    total_of_totals = graphene.Int()
-    mem_alloc = graphene.Float()
+    total_of_totals = graphene.Int(
+        description=(
+            'Total of the CPU time of all jobs of all tasks in the workflow'
+            ' This is a workflow-wide value, so is the same for every task.'
+        ),
+    )
+    mem_alloc = graphene.Float(
+        description=(
+            'Maximum memory allocated (in bytes) to any job of this task'
+            ' (memory allocation may vary between jobs).'
+        ),
+    )
     count = graphene.Int()
 
 
