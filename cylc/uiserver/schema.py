@@ -493,7 +493,6 @@ def run_task_query(conn, workflow):
     # TODO: support all arguments including states
     # https://github.com/cylc/cylc-uiserver/issues/440
     tasks = []
-    total_of_totals = 0
     for row in conn.execute('''
 WITH profiler_stats AS (
   SELECT
@@ -615,7 +614,6 @@ SELECT
 FROM time_stats
 GROUP BY name, platform_name;
 '''):
-        total_of_totals += row['total_cpu_time'] or 0
         tasks.append(
             {
                 'name': row["name"],
@@ -631,8 +629,6 @@ GROUP BY name, platform_name;
             }
         )
 
-    for task in tasks:
-        task['total_of_totals'] = total_of_totals
     return tasks
 
 
@@ -1030,12 +1026,6 @@ class UISTask(Task):
     )
     total_cpu_time = graphene.Int(
         description='Total of the CPU time of all jobs.',
-    )
-    total_of_totals = graphene.Int(
-        description=(
-            'Total of the CPU time of all jobs of all tasks in the workflow.'
-            ' This is a workflow-wide value, so is the same for every task.'
-        ),
     )
     mem_alloc = graphene.Float(
         description=(
