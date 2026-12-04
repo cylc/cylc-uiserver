@@ -29,6 +29,7 @@ from glob import glob
 import json
 import mimetypes
 import os
+from pathlib import Path
 import pwd
 import re
 import shlex
@@ -43,7 +44,6 @@ from time import (
 import traceback
 from typing import TYPE_CHECKING
 from urllib.parse import quote
-from pathlib import Path
 
 import cherrypy
 import jinja2
@@ -51,9 +51,9 @@ from jinja2 import select_autoescape
 import markupsafe
 
 from cylc.flow import __version__ as CYLC_VERSION
+from cylc.flow.cfgspec.glbl_cfg import glbl_cfg
 from cylc.flow.task_state import TASK_STATUSES_ORDERED
 from cylc.flow.workflow_files import WorkflowFiles
-from cylc.flow.cfgspec.glbl_cfg import glbl_cfg
 from cylc.review.review_dao import (
     TASK_STATUS_GROUPS,
     CylcReviewDAO,
@@ -107,23 +107,26 @@ class CylcReviewService:
         'flow.cylc',
         'rose-suite.info',
         'opt/rose-suite-cylc-install.conf',
-        'rose-suite.conf'
+        'rose-suite.conf',
     ]
 
     def __init__(self, *args, **kwargs):
         self.exposed = True
         self.suite_dao = CylcReviewDAO()
         self.logo = os.path.basename(
-            get_util_home("doc", "src", "cylc-logo.png"))
+            get_util_home("doc", "src", "cylc-logo.png")
+        )
         self.title = self.TITLE
         self.host_name = gethostname()
         self.cylc_version = CYLC_VERSION
         # Autoescape markup to prevent code injection from user inputs.
         template_env = jinja2.Environment(
             loader=jinja2.PackageLoader(
-                'cylc', package_path='review/template'),
+                'cylc', package_path='review/template'
+            ),
             autoescape=select_autoescape(
-                enabled_extensions=('html', 'xml'), default_for_string=True),
+                enabled_extensions=('html', 'xml'), default_for_string=True
+            ),
         )
         template_env.filters['urlise'] = self.url2hyperlink
         self.template_env = template_env
@@ -166,17 +169,19 @@ class CylcReviewService:
             "states": {},
             "time": strftime("%Y-%m-%dT%H:%M:%SZ", gmtime()),
             "jupythub_base": os.environ.get('JUPYTERHUB_BASE_URL', None),
-
         }
         data["states"].update(
-            self.suite_dao.get_suite_state_summary(user, suite))
-        data["states"]["last_activity_time"] = (
-            self.get_last_activity_time(user, suite))
+            self.suite_dao.get_suite_state_summary(user, suite)
+        )
+        data["states"]["last_activity_time"] = self.get_last_activity_time(
+            user, suite
+        )
         data.update(self._get_suite_logs_info(user, suite))
 
         try:
             data["broadcast_states"] = (
-                self.suite_dao.get_suite_broadcast_states(user, suite))
+                self.suite_dao.get_suite_broadcast_states(user, suite)
+            )
         except OperationalError:
             data["broadcast_states"] = ()
 
@@ -184,7 +189,8 @@ class CylcReviewService:
             return json.dumps(data)
         try:
             return self.template_env.get_template(
-                "broadcast-states.html").render(**data)
+                "broadcast-states.html"
+            ).render(**data)
         except jinja2.TemplateError:
             traceback.print_exc()
         return json.dumps(data)
@@ -204,15 +210,16 @@ class CylcReviewService:
             "states": {},
             "time": strftime("%Y-%m-%dT%H:%M:%SZ", gmtime()),
             "jupythub_base": os.environ.get('JUPYTERHUB_BASE_URL', None),
-
         }
         data["states"].update(
-            self.suite_dao.get_suite_state_summary(user, suite))
+            self.suite_dao.get_suite_state_summary(user, suite)
+        )
         data.update(self._get_suite_logs_info(user, suite))
 
         try:
             data["broadcast_events"] = (
-                self.suite_dao.get_suite_broadcast_events(user, suite))
+                self.suite_dao.get_suite_broadcast_events(user, suite)
+            )
         except OperationalError:
             data["broadcast_events"] = ()
 
@@ -220,7 +227,8 @@ class CylcReviewService:
             return json.dumps(data)
         try:
             return self.template_env.get_template(
-                "broadcast-events.html").render(**data)
+                "broadcast-events.html"
+            ).render(**data)
         except jinja2.TemplateError:
             traceback.print_exc()
         return json.dumps(data)
@@ -258,8 +266,10 @@ class CylcReviewService:
             "user": user,
             "suite": suite,
             "is_option_on": (
-                order is not None and order != "time_desc" or
-                per_page is not None and per_page != per_page_default
+                order is not None
+                and order != "time_desc"
+                or per_page is not None
+                and per_page != per_page_default
             ),
             "order": order,
             "cylc_version": self.cylc_version,
@@ -275,7 +285,9 @@ class CylcReviewService:
         }
         data["entries"], data["of_n_entries"] = (
             self.suite_dao.get_suite_cycles_summary(
-                user, suite, order, per_page, (page - 1) * per_page))
+                user, suite, order, per_page, (page - 1) * per_page
+            )
+        )
         if per_page:
             data["n_pages"] = data["of_n_entries"] // per_page
             if data["of_n_entries"] % per_page != 0:
@@ -284,9 +296,11 @@ class CylcReviewService:
             data["n_pages"] = 1
         data.update(self._get_suite_logs_info(user, suite))
         data["states"].update(
-            self.suite_dao.get_suite_state_summary(user, suite))
-        data["states"]["last_activity_time"] = (
-            self.get_last_activity_time(user, suite))
+            self.suite_dao.get_suite_state_summary(user, suite)
+        )
+        data["states"]["last_activity_time"] = self.get_last_activity_time(
+            user, suite
+        )
         data["time"] = strftime("%Y-%m-%dT%H:%M:%SZ", gmtime())
         if form == "json":
             return json.dumps(data)
@@ -355,12 +369,13 @@ class CylcReviewService:
             else:
                 per_page = per_page_default
         is_option_on = (
-            cycles or
-            tasks or
-            task_status or
-            job_status or
-            order is not None and order != "time_desc" or
-            per_page != per_page_default
+            cycles
+            or tasks
+            or task_status
+            or job_status
+            or order is not None
+            and order != "time_desc"
+            or per_page != per_page_default
         )
         if page and per_page:
             page = int(page)
@@ -369,10 +384,7 @@ class CylcReviewService:
 
         # Set list of task states depending on Cylc version 7 or 8
         task_statuses_ordered = CYLC7_TASK_STATUSES_ORDERED
-        suite_dir = os.path.join(
-            self._get_user_home(user),
-            "cylc-run",
-            suite)
+        suite_dir = os.path.join(self._get_user_home(user), "cylc-run", suite)
         is_c8 = self.is_cylc8(suite_dir)
         if is_c8:
             task_statuses_ordered = TASK_STATUSES_ORDERED
@@ -385,8 +397,10 @@ class CylcReviewService:
             task_status = [task_status]
 
         # generate list of all task states [(state, "0" or "1"), ...]
-        task_statuses = [(status, "1" if status in task_status else "0")
-                         for status in task_statuses_ordered]
+        task_statuses = [
+            (status, "1" if status in task_status else "0")
+            for status in task_statuses_ordered
+        ]
 
         data = {
             "cycles": cycles,
@@ -418,21 +432,21 @@ class CylcReviewService:
             tasks = shlex.split(str(tasks))
         data.update(self._get_suite_logs_info(user, suite))
         data["states"].update(
-            self.suite_dao.get_suite_state_summary(user, suite))
-        data["states"]["last_activity_time"] = (
-            self.get_last_activity_time(user, suite))
-        (entries, of_n_entries) = (
-            self.suite_dao.get_suite_job_entries(
-                user,
-                suite,
-                cycles,
-                tasks,
-                task_status,
-                job_status,
-                order,
-                per_page,
-                (page - 1) * per_page,
-            )
+            self.suite_dao.get_suite_state_summary(user, suite)
+        )
+        data["states"]["last_activity_time"] = self.get_last_activity_time(
+            user, suite
+        )
+        (entries, of_n_entries) = self.suite_dao.get_suite_job_entries(
+            user,
+            suite,
+            cycles,
+            tasks,
+            task_status,
+            job_status,
+            order,
+            per_page,
+            (page - 1) * per_page,
         )
         data["entries"] = entries
         data["of_n_entries"] = of_n_entries
@@ -447,7 +461,8 @@ class CylcReviewService:
             return json.dumps(data)
         try:
             return self.template_env.get_template("taskjobs.html").render(
-                **data)
+                **data
+            )
         except jinja2.TemplateError:
             traceback.print_exc()
 
@@ -458,12 +473,12 @@ class CylcReviewService:
         for dirpath, dnames, fnames in os.walk(
             user_suite_dir_root, followlinks=True
         ):
-            relpath = Path(dirpath).relative_to(Path(user_suite_dir_root
-                                                     )).parts
+            relpath = (
+                Path(dirpath).relative_to(Path(user_suite_dir_root)).parts
+            )
             if (
-                (len(relpath) > max_scan_depth) or
-                WorkflowFiles.Install.DIRNAME in relpath
-            ):
+                len(relpath) > max_scan_depth
+            ) or WorkflowFiles.Install.DIRNAME in relpath:
                 dnames[:] = []
                 continue
             yield (dirpath, dnames, fnames)
@@ -507,9 +522,12 @@ class CylcReviewService:
             "no_fuzzy_time": no_fuzzy_time,
             "user": user,
             "is_option_on": (
-                names and shlex.split(str(names)) != ["*"] or
-                order is not None and order != "time_desc" or
-                per_page is not None and per_page != per_page_default
+                names
+                and shlex.split(str(names)) != ["*"]
+                or order is not None
+                and order != "time_desc"
+                or per_page is not None
+                and per_page != per_page_default
             ),
             "names": names,
             "page": page,
@@ -523,15 +541,8 @@ class CylcReviewService:
         if names:
             name_globs = shlex.split(str(names))
         # Get entries
-        sub_names = [
-            WorkflowFiles.Service.DIRNAME,
-            "log",
-            "share",
-            "work"
-        ]
-        for dirpath, dnames, fnames in self.safe_walking(
-            user_suite_dir_root
-        ):
+        sub_names = [WorkflowFiles.Service.DIRNAME, "log", "share", "work"]
+        for dirpath, dnames, fnames in self.safe_walking(user_suite_dir_root):
             if dirpath != user_suite_dir_root and (
                 any(name in dnames or name in fnames for name in sub_names)
             ):
@@ -552,16 +563,16 @@ class CylcReviewService:
                     "name": item.encode().decode('UTF-8', errors='replace'),
                     "info": {},
                     "last_activity_time": (
-                        self.get_last_activity_time(user, item))})
+                        self.get_last_activity_time(user, item)
+                    ),
+                })
 
         if order == "name_asc":
             data["entries"].sort(key=lambda entry: entry["name"])
         elif order == "name_desc":
             data["entries"].sort(key=lambda entry: entry["name"], reverse=True)
         elif order == "time_asc":
-            data['entries'] = self.sort_workflows(
-                data['entries']
-            )
+            data['entries'] = self.sort_workflows(data['entries'])
         else:  # order == "time_desc"
             data['entries'] = self.sort_workflows(
                 data['entries'], reverse=True
@@ -573,7 +584,9 @@ class CylcReviewService:
             if data["of_n_entries"] % per_page != 0:
                 data["n_pages"] += 1
             offset = (page - 1) * per_page
-            data["entries"] = data["entries"][offset: offset + per_page]
+            data["entries"] = data["entries"][
+                offset : offset + per_page  # noqa: E203
+            ]
         else:
             data["n_pages"] = 1
 
@@ -585,17 +598,12 @@ class CylcReviewService:
                 rosie_info = {}
                 with (
                     contextlib.suppress(IOError),
-                    open(rosie_suite_info, 'rb') as handle
+                    open(rosie_suite_info, 'rb') as handle,
                 ):
                     for line in handle.readlines():
                         line = line.decode('utf-8', errors='replace')
-                        if (
-                            not line.strip().startswith('#')
-                            and '=' in line
-                        ):
-                            rosie_key, rosie_val = line.strip().split(
-                                "=", 1
-                            )
+                        if not line.strip().startswith('#') and '=' in line:
+                            rosie_key, rosie_val = line.strip().split("=", 1)
                             if rosie_key in ("project", "title"):
                                 rosie_info[rosie_key] = rosie_val
                 entry["info"].update(rosie_info)
@@ -670,10 +678,12 @@ class CylcReviewService:
                 handle.seek(0)
                 # file closed by cherrypy
                 return cherrypy.lib.static.serve_fileobj(
-                    handle, self.MIME_TEXT_PLAIN)
+                    handle, self.MIME_TEXT_PLAIN
+                )
             else:
                 return cherrypy.lib.static.serve_file(
-                    f_name, self.MIME_TEXT_PLAIN)
+                    f_name, self.MIME_TEXT_PLAIN
+                )
         else:
             if path_in_tar:
                 handle.close()
@@ -686,17 +696,16 @@ class CylcReviewService:
             if len(names) == 4:
                 cycle, task, submit_num, _ = names
                 entries = self.suite_dao.get_suite_job_entries(
-                    user, suite, [cycle], [task],
-                    None, None, None, None, None)[0]
+                    user, suite, [cycle], [task], None, None, None, None, None
+                )[0]
                 for entry in entries:
                     if entry["submit_num"] == int(submit_num):
                         job_entry = entry
                         break
 
         # Set the file_content type for syntax highlighting.
-        if (
-            fnmatch(os.path.basename(path), "suite*.rc*")
-            or fnmatch(os.path.basename(path), "*.cylc")
+        if fnmatch(os.path.basename(path), "suite*.rc*") or fnmatch(
+            os.path.basename(path), "*.cylc"
         ):
             file_content = "cylc-suite-rc"
         elif fnmatch(os.path.basename(path), "*rose*.conf"):
@@ -712,7 +721,8 @@ class CylcReviewService:
             fname = os.path.join(self._get_user_suite_dir(user, suite), name)
             try:
                 return strftime(
-                    "%Y-%m-%dT%H:%M:%SZ", gmtime(os.stat(fname).st_mtime))
+                    "%Y-%m-%dT%H:%M:%SZ", gmtime(os.stat(fname).st_mtime)
+                )
             except OSError:
                 continue
 
@@ -730,10 +740,12 @@ class CylcReviewService:
         """Search a text log file."""
         # get file or serve raw
         file_output = self.get_file(
-            user, suite, path, path_in_tar=path_in_tar, mode=mode)
+            user, suite, path, path_in_tar=path_in_tar, mode=mode
+        )
         if isinstance(file_output, tuple):
             lines, _, file_content, _ = self.get_file(
-                user, suite, path, path_in_tar=path_in_tar, mode=mode)
+                user, suite, path, path_in_tar=path_in_tar, mode=mode
+            )
         else:
             return file_output
 
@@ -774,9 +786,7 @@ class CylcReviewService:
             lines = [[line] for line in lines]
 
         return template.render(
-            lines=lines,
-            line_numbers=line_numbers,
-            file_content=file_content
+            lines=lines, line_numbers=line_numbers, file_content=file_content
         )
 
     @cherrypy.expose
@@ -794,10 +804,12 @@ class CylcReviewService:
 
         # get file or serve raw data
         file_output = self.get_file(
-            user, suite, path, path_in_tar=path_in_tar, mode=mode)
+            user, suite, path, path_in_tar=path_in_tar, mode=mode
+        )
         if isinstance(file_output, tuple):
             lines, job_entry, file_content, f_name = self.get_file(
-                user, suite, path, path_in_tar=path_in_tar, mode=mode)
+                user, suite, path, path_in_tar=path_in_tar, mode=mode
+            )
         else:
             return file_output
 
@@ -824,7 +836,8 @@ class CylcReviewService:
             lines=lines,
             entry=job_entry,
             task_status_groups=TASK_STATUS_GROUPS,
-            **data)
+            **data,
+        )
 
     def _get_suite_logs_info(self, user, suite):
         """Return a dict of suite-related files including suite logs."""
@@ -845,7 +858,8 @@ class CylcReviewService:
                 data["files"][rose_logs_dest][fname] = {
                     "path": fname,
                     "mtime": stat.st_mtime,
-                    "size": stat.st_size}
+                    "size": stat.st_size,
+                }
 
         # Get Rose log files
         for key in ["conf", "log", "version"]:
@@ -855,7 +869,8 @@ class CylcReviewService:
                 data["files"][rose_logs_dest]["log/rose-suite-run." + key] = {
                     "path": "log/rose-suite-run." + key,
                     "mtime": stat.st_mtime,
-                    "size": stat.st_size}
+                    "size": stat.st_size,
+                }
 
         for key in ["html", "txt", "version"]:
             for f_name in glob(os.path.join(user_suite_dir, "log/*." + key)):
@@ -866,7 +881,8 @@ class CylcReviewService:
                 data["files"][rose_logs_dest]["other:" + name] = {
                     "path": name,
                     "mtime": stat.st_mtime,
-                    "size": stat.st_size}
+                    "size": stat.st_size,
+                }
 
         # Returns a tuple that looks like:
         #    ("cylc-run",
@@ -902,7 +918,7 @@ class CylcReviewService:
             "log/config/*",
             "log/scheduler/*.log",
             "log/remote-install/*.log",
-            "log/version/*"
+            "log/version/*",
         ]
         for glob_pattern in EXTRA_FILES:
             for f_name in glob(os.path.join(dir_, glob_pattern)):
@@ -911,7 +927,7 @@ class CylcReviewService:
                 logs_info[key] = {
                     "path": key,
                     "mtime": f_stat.st_mtime,
-                    "size": f_stat.st_size
+                    "size": f_stat.st_size,
                 }
 
         if rose_logs_dest == 'cylc':
@@ -932,7 +948,8 @@ class CylcReviewService:
         suite_file = os.path.join(user_suite_dir, "suite.rc")
         return os.path.exists(flow_file) or (
             # following check for back compat workflows which have run
-            os.path.exists(suite_file) and os.path.exists(log_dir))
+            os.path.exists(suite_file) and os.path.exists(log_dir)
+        )
 
     @classmethod
     def _check_dir_access(cls, path):
@@ -947,7 +964,8 @@ class CylcReviewService:
         """
         if not os.path.exists(path):
             raise cherrypy.HTTPError(
-                404, 'Path {path} does not exist'.format(path=path))
+                404, 'Path {path} does not exist'.format(path=path)
+            )
         if not os.access(path, os.R_OK):
             raise cherrypy.HTTPError(403)
         return path
@@ -970,7 +988,8 @@ class CylcReviewService:
     def _get_user_suite_dir_root(self, user):
         """Return, e.g. ~user/cylc-run/ for a cylc suite."""
         return self._check_dir_access(
-            os.path.join(self._get_user_home(user), "cylc-run"))
+            os.path.join(self._get_user_home(user), "cylc-run")
+        )
 
     @staticmethod
     def _check_string_for_path(string):
@@ -1062,9 +1081,9 @@ class CylcReviewService:
             head, tail1 = os.path.split(head)
             tail = os.path.join(tail1, tail)
         if not (
-            head == 'log' or
-            (not head and tail in cls.WORKFLOW_FILES) or
-            (head, tail) == ('opt', 'rose-suite-cylc-install.conf')
+            head == 'log'
+            or (not head and tail in cls.WORKFLOW_FILES)
+            or (head, tail) == ('opt', 'rose-suite-cylc-install.conf')
         ):
             raise cherrypy.HTTPError(403)
 
@@ -1115,10 +1134,7 @@ class CylcReviewService:
         self._check_path_normalised(suite)
         for path in paths:
             self._check_path_normalised(path)
-        suite_dir = os.path.join(
-            self._get_user_home(user),
-            "cylc-run",
-            suite)
+        suite_dir = os.path.join(self._get_user_home(user), "cylc-run", suite)
         if not paths:
             return self._check_dir_access(suite_dir)
         path = os.path.join(suite_dir, *paths)
@@ -1159,8 +1175,8 @@ class CylcReviewService:
             ['last', 'first', 'AAA', 'zzz']
 
         """
-        class Workflow:
 
+        class Workflow:
             __slots__ = ('name', 'last_activity_time')
 
             def __init__(self, item):
