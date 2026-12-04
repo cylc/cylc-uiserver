@@ -15,14 +15,16 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from io import BytesIO, StringIO
+from io import (
+    BytesIO,
+    StringIO,
+)
 from pathlib import Path
-
-from cylc.flow.cfgspec.glbl_cfg import glbl_cfg
-from cylc.flow.workflow_files import WorkflowFiles
 
 import pytest
 
+from cylc.flow.cfgspec.glbl_cfg import glbl_cfg
+from cylc.flow.workflow_files import WorkflowFiles
 from cylc.review.review import CylcReviewService
 
 
@@ -81,28 +83,28 @@ def test_get_file_text_nasty(get_garbage_file):
         param(
             [
                 {'name': 'A', 'last_activity_time': None},
-                {'name': 'Z', 'last_activity_time': None}
+                {'name': 'Z', 'last_activity_time': None},
             ],
             ['A', 'Z'],
-            id='no-activity'
+            id='no-activity',
         ),
         param(
             [
                 {'name': 'A', 'last_activity_time': None},
-                {'name': 'Z', 'last_activity_time': '20'}
+                {'name': 'Z', 'last_activity_time': '20'},
             ],
             ['Z', 'A'],
-            id='some-active'
+            id='some-active',
         ),
         param(
             [
                 {'name': 'A', 'last_activity_time': '30'},
-                {'name': 'Z', 'last_activity_time': '20'}
+                {'name': 'Z', 'last_activity_time': '20'},
             ],
             ['A', 'Z'],
-            id='both-active'
+            id='both-active',
         ),
-    )
+    ),
 )
 def test_sort_workflows(workflows, sorted_names):
     """Workflow object sorting"""
@@ -153,14 +155,11 @@ def test_safe_walk_2(tmp_path):
     directory = str(tmp_path / r'TestDirectory')
     assert len(list(CylcReviewService.safe_walking(directory))) == depth + 1
 
-    (tmp_path / "TestDirectory2").mkdir()  # 1
-    (tmp_path / "TestDirectory2" / WorkflowFiles.Install.DIRNAME).mkdir()  # 2
-    (tmp_path / "TestDirectory2" / WorkflowFiles.Install.DIRNAME /
-     "SHED").mkdir()  # 3
+    (dir2 := tmp_path / "TestDirectory2").mkdir()  # 1
+    (dir2 / WorkflowFiles.Install.DIRNAME).mkdir()  # 2
+    (dir2 / WorkflowFiles.Install.DIRNAME / "SHED").mkdir()  # 3
 
-    assert (len(list(CylcReviewService.safe_walking(str(tmp_path /
-                                                        "TestDirectory2"))))
-            == 1)
+    assert len(list(CylcReviewService.safe_walking(str(dir2)))) == 1
 
 
 @pytest.mark.parametrize(
@@ -180,7 +179,6 @@ def test_safe_walk_2(tmp_path):
 def test_get_mimetype(tmp_path, filename, has_shebang, mimetypes):
     filepath = Path(tmp_path / filename)
     filepath.write_text(
-        ('#!/usr/bin/env elephant' if has_shebang else '')
-        + '\nxxx'
+        ('#!/usr/bin/env elephant' if has_shebang else '') + '\nxxx'
     )
     assert CylcReviewService()._get_mimetype(str(filepath)) in mimetypes
