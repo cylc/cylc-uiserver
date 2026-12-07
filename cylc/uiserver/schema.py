@@ -513,6 +513,8 @@ WITH profiler_stats AS (
       AND tj.cycle = te.cycle
       AND tj.submit_num = te.submit_num
       AND te.message LIKE '_cylc_profiler: %'
+    WHERE
+      tj.run_status = 0
   GROUP BY tj.name, tj.cycle, tj.submit_num, tj.platform_name
 ),
 time_stats AS (
