@@ -39,7 +39,7 @@ TASK_STATUS_GROUPS = {
     # As Cylc 8's:
     "active": list(TASK_STATUSES_ACTIVE | TASK_STATUSES_NEVER_ACTIVE),
     "fail": list(TASK_STATUSES_FAILURE),
-    "success": list(TASK_STATUSES_SUCCESS)
+    "success": list(TASK_STATUSES_SUCCESS),
 }
 
 
@@ -59,41 +59,53 @@ class CylcReviewDAO:
         "name_asc_cycle_desc": "name ASC, cycle DESC, submit_num DESC",
         "name_desc_cycle_desc": "name DESC, cycle DESC, submit_num DESC",
         "time_submit_desc": (
-            "time_submit DESC, submit_num DESC, name DESC, cycle DESC"),
+            "time_submit DESC, submit_num DESC, name DESC, cycle DESC"
+        ),
         "time_submit_asc": (
-            "time_submit ASC, submit_num DESC, name DESC, cycle DESC"),
+            "time_submit ASC, submit_num DESC, name DESC, cycle DESC"
+        ),
         "time_run_desc": (
-            "time_run DESC, submit_num DESC, name DESC, cycle DESC"),
+            "time_run DESC, submit_num DESC, name DESC, cycle DESC"
+        ),
         "time_run_asc": (
-            "time_run ASC, submit_num DESC, name DESC, cycle DESC"),
+            "time_run ASC, submit_num DESC, name DESC, cycle DESC"
+        ),
         "time_run_exit_desc": (
-            "time_run_exit DESC, submit_num DESC, name DESC, cycle DESC"),
+            "time_run_exit DESC, submit_num DESC, name DESC, cycle DESC"
+        ),
         "time_run_exit_asc": (
-            "time_run_exit ASC, submit_num DESC, name DESC, cycle DESC"),
+            "time_run_exit ASC, submit_num DESC, name DESC, cycle DESC"
+        ),
         "duration_queue_desc": (
             "(CAST(strftime('%s', time_run) AS NUMERIC) -"
             " CAST(strftime('%s', time_submit) AS NUMERIC)) DESC, "
-            "submit_num DESC, name DESC, cycle DESC"),
+            "submit_num DESC, name DESC, cycle DESC"
+        ),
         "duration_queue_asc": (
             "(CAST(strftime('%s', time_run) AS NUMERIC) -"
             " CAST(strftime('%s', time_submit) AS NUMERIC)) ASC, "
-            "submit_num DESC, name DESC, cycle DESC"),
+            "submit_num DESC, name DESC, cycle DESC"
+        ),
         "duration_run_desc": (
             "(CAST(strftime('%s', time_run_exit) AS NUMERIC) -"
             " CAST(strftime('%s', time_run) AS NUMERIC)) DESC, "
-            "submit_num DESC, name DESC, cycle DESC"),
+            "submit_num DESC, name DESC, cycle DESC"
+        ),
         "duration_run_asc": (
             "(CAST(strftime('%s', time_run_exit) AS NUMERIC) -"
             " CAST(strftime('%s', time_run) AS NUMERIC)) ASC, "
-            "submit_num DESC, name DESC, cycle DESC"),
+            "submit_num DESC, name DESC, cycle DESC"
+        ),
         "duration_queue_run_desc": (
             "(CAST(strftime('%s', time_run_exit) AS NUMERIC) -"
             " CAST(strftime('%s', time_submit) AS NUMERIC)) DESC, "
-            "submit_num DESC, name DESC, cycle DESC"),
+            "submit_num DESC, name DESC, cycle DESC"
+        ),
         "duration_queue_run_asc": (
             "(CAST(strftime('%s', time_run_exit) AS NUMERIC) -"
             " CAST(strftime('%s', time_submit) AS NUMERIC)) ASC, "
-            "submit_num DESC, name DESC, cycle DESC"),
+            "submit_num DESC, name DESC, cycle DESC"
+        ),
     }
     JOB_STATUS_COMBOS = {
         "all": "",
@@ -134,7 +146,9 @@ class CylcReviewDAO:
             for name in [os.path.join("log", "db"), "cylc-suite.db"]:
                 db_f_name = os.path.expanduser(
                     os.path.join(
-                        prefix, os.path.join("cylc-run", suite_name, name)))
+                        prefix, os.path.join("cylc-run", suite_name, name)
+                    )
+                )
                 if os.path.exists(db_f_name):
                     self.daos[key] = CylcWorkflowDAO(db_f_name, is_public=True)
                     break
@@ -162,9 +176,7 @@ class CylcReviewDAO:
             except sqlite3.OperationalError as exc:
                 # At Cylc 8.0.1+ Workflows installed but not run will not yet
                 # have a database.
-                wf_dir = Path(
-                    list(self.daos.values())[0].db_file_name
-                ).parent
+                wf_dir = Path(list(self.daos.values())[0].db_file_name).parent
                 if (wf_dir / WorkflowFiles.FLOW_FILE).exists() or (
                     wf_dir / WorkflowFiles.SUITE_RC
                 ).exists():
@@ -177,7 +189,8 @@ class CylcReviewDAO:
         [[point, name, key, value], ...]
         """
         stmt = CylcWorkflowDAO.pre_select_broadcast_states(
-            self=self, order="ASC")
+            self=self, order="ASC"
+        )
         broadcast_states = []
         for row in self._db_exec(user_name, suite_name, stmt):
             point, namespace, key, value = row
@@ -193,7 +206,8 @@ class CylcReviewDAO:
         for row in self._db_exec(user_name, suite_name, stmt):
             time_, change, point, namespace, key, value = row
             broadcast_events.append(
-                (time_, change, point, namespace, key, value))
+                (time_, change, point, namespace, key, value),
+            )
         return broadcast_events
 
     @staticmethod
@@ -201,9 +215,8 @@ class CylcReviewDAO:
         from cylc.review.review import CylcReviewService
 
         suite_dir = os.path.join(
-            CylcReviewService._get_user_home(user_name),
-            "cylc-run",
-            suite_name)
+            CylcReviewService._get_user_home(user_name), "cylc-run", suite_name
+        )
         return CylcReviewService.is_cylc8(suite_dir)
 
     def get_suite_job_entries(
@@ -252,7 +265,8 @@ class CylcReviewDAO:
                       ...}}
         """
         where_expr, where_args = self._get_suite_job_entries_where(
-            cycles, tasks, task_status, job_status)
+            cycles, tasks, task_status, job_status
+        )
 
         # Get number of entries
         of_n_entries = 0
@@ -359,7 +373,8 @@ class CylcReviewDAO:
                 "submit_method": batch_sys_name,
                 "submit_method_id": batch_sys_job_id,
                 "logs": {},
-                "seq_logs_indexes": {}}
+                "seq_logs_indexes": {},
+            }
             entries.append(entry)
             entry_of[(cycle, name, submit_num)] = entry
         self._db_close(user_name, suite_name)
@@ -368,7 +383,8 @@ class CylcReviewDAO:
         return (entries, of_n_entries)
 
     def _get_suite_job_entries_where(
-            self, cycles, tasks, task_status, job_status):
+        self, cycles, tasks, task_status, job_status
+    ):
         """Helper for get_suite_job_entries.
         Get query's "WHERE" expression and its arguments.
         """
@@ -424,11 +440,13 @@ class CylcReviewDAO:
         prefix = "~"
         if user_name:
             prefix += user_name
-        user_suite_dir = os.path.expanduser(os.path.join(
-            prefix, os.path.join("cylc-run", suite_name)))
+        user_suite_dir = os.path.expanduser(
+            os.path.join(prefix, os.path.join("cylc-run", suite_name))
+        )
         try:
             fs_log_cycles = os.listdir(
-                os.path.join(user_suite_dir, "log", "job"))
+                os.path.join(user_suite_dir, "log", "job")
+            )
         except OSError:
             fs_log_cycles = []
         targzip_log_cycles = []
@@ -446,7 +464,8 @@ class CylcReviewDAO:
                 for filename in filenames:
                     try:
                         stat = os.stat(
-                            os.path.join(user_suite_dir, pathd, filename))
+                            os.path.join(user_suite_dir, pathd, filename)
+                        )
                     except OSError:
                         pass
                     else:
@@ -456,7 +475,8 @@ class CylcReviewDAO:
                             "mtime": int(stat.st_mtime),  # int precise enough
                             "size": stat.st_size,
                             "exists": True,
-                            "seq_key": None}
+                            "seq_key": None,
+                        }
                         continue
             if (
                 entry["cycle"] in targzip_log_cycles
@@ -472,8 +492,9 @@ class CylcReviewDAO:
                 if not member.isfile():
                     continue
                 try:
-                    cycle_str, name, submit_num_str = (
-                        member.name.split("/", 4)[1:4])
+                    cycle_str, name, submit_num_str = member.name.split(
+                        "/", 4
+                    )[1:4]
                     entry = entry_of[(cycle_str, name, int(submit_num_str))]
                 except (KeyError, ValueError):
                     continue
@@ -483,7 +504,8 @@ class CylcReviewDAO:
                     "mtime": int(member.mtime),  # too precise otherwise
                     "size": member.size,
                     "exists": True,
-                    "seq_key": None}
+                    "seq_key": None,
+                }
 
         # Sequential logs
         for entry in entries:
@@ -516,7 +538,8 @@ class CylcReviewDAO:
                     log_dict["seq_key"] = None
 
     def get_suite_cycles_summary(
-            self, user_name, suite_name, order, limit, offset):
+        self, user_name, suite_name, order, limit, offset
+    ):
         """Return a the state summary (of each cycle) of a user's suite.
         user -- A string containing a valid user ID
         suite -- A string containing a valid suite ID
@@ -565,8 +588,9 @@ class CylcReviewDAO:
         prefix = "~"
         if user_name:
             prefix += user_name
-        user_suite_dir = os.path.expanduser(os.path.join(
-            prefix, os.path.join("cylc-run", suite_name)))
+        user_suite_dir = os.path.expanduser(
+            os.path.join(prefix, os.path.join("cylc-run", suite_name))
+        )
         targzip_log_cycles = []
         with contextlib.suppress(OSError):
             for item in os.listdir(os.path.join(user_suite_dir, "log")):
@@ -581,15 +605,16 @@ class CylcReviewDAO:
             task_status_groups = {
                 'active': ['running', 'preparing', 'submitted'],
                 'fail': ['failed', 'submit-failed'],
-                'success': ['expired', 'succeeded']
+                'success': ['expired', 'succeeded'],
             }
         else:
             task_status_groups = TASK_STATUS_GROUPS
 
         states_stmt = {}
         for key, names in task_status_groups.items():
-            states_stmt[key] = " OR ".join(
-                ["status=='%s'" % (name) for name in names])
+            states_stmt[key] = " OR ".join([
+                "status=='%s'" % (name) for name in names
+            ])
 
         stmt = f"""
             SELECT
@@ -639,8 +664,9 @@ class CylcReviewDAO:
         # This 2nd query may return more results than is necessary, but should
         # be a very cheap query as it does not have to do a lot of work.
         check_stmt = "SELECT name FROM sqlite_master WHERE name==?"
-        check_query = self._db_exec(user_name, suite_name, check_stmt,
-                                    ["task_jobs"])
+        check_query = self._db_exec(
+            user_name, suite_name, check_stmt, ["task_jobs"]
+        )
         if check_query.fetchone() is not None:
             stmt = f"""
                 SELECT
@@ -654,9 +680,9 @@ class CylcReviewDAO:
                 FROM task_jobs GROUP BY cycle
             """  # nosec B608
         else:
-            fail_events_stmt = " OR ".join(
-                ["event=='%s'" % (name)
-                 for name in TASK_STATUS_GROUPS["fail"]])
+            fail_events_stmt = " OR ".join([
+                "event=='%s'" % (name) for name in TASK_STATUS_GROUPS["fail"]
+            ])
             stmt = f"""
                 SELECT
                     cycle,
@@ -665,7 +691,8 @@ class CylcReviewDAO:
             """  # nosec B608
         self._db_close(user_name, suite_name)
         for cycle, n_job_active, n_job_success, n_job_fail in self._db_exec(
-                user_name, suite_name, stmt):
+            user_name, suite_name, stmt
+        ):
             try:
                 entry_of[cycle]["n_states"]["job_active"] = n_job_active
                 entry_of[cycle]["n_states"]["job_success"] = n_job_success
@@ -691,7 +718,8 @@ class CylcReviewDAO:
         ret = {
             "is_running": False,
             "is_failed": False,
-            "server": None}
+            "server": None,
+        }
         dao = self._db_init(user_name, suite_name)
         if dao is None or not os.access(dao.db_file_name, os.F_OK | os.R_OK):
             self._db_close(user_name, suite_name)
@@ -699,12 +727,13 @@ class CylcReviewDAO:
 
         port_file_path = os.path.expanduser(
             os.path.join(
-                "~" + user_name, "cylc-run", suite_name, ".service",
-                "contact"))
+                "~" + user_name, "cylc-run", suite_name, ".service", "contact"
+            )
+        )
         try:
             host = None
             port_str = None
-            for line in open(port_file_path):   # noqa: SIM115
+            for line in open(port_file_path):  # noqa: SIM115
                 key, value = [item.strip() for item in line.split("=", 1)]
                 if key in ["CYLC_SUITE_HOST", "CYLC_WORKFLOW_HOST"]:
                     host = value
