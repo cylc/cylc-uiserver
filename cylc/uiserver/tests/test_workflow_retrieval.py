@@ -426,6 +426,48 @@ def test_make_task_query_different_platforms():
     assert return_value[2]['platform'] == 'MyPlatform3'
 
 
+def test_make_task_query_excludes_failed_jobs():
+    """Only succeeded jobs (run_status = 0) should be included in stats."""
+    conn = make_db(
+        task_entries=[
+            # succeeded job
+            (
+                '1', 'Task_1', 1, '[1]', 0, 1,
+                '2022-12-14T15:00:00Z', '2022-12-14T15:01:00Z', 0,
+                '2022-12-14T15:01:00Z', '2022-12-14T15:10:00Z',
+                None, 0, 'MyPlatform', 'User', 'UsersJob',
+            ),
+            # failed job
+            (
+                '2', 'Task_1', 1, '[1]', 0, 1,
+                '2022-12-15T15:00:00Z', '2022-12-15T15:05:00Z', 0,
+                '2022-12-15T15:05:00Z', '2022-12-15T16:00:00Z',
+                None, 1, 'MyPlatform', 'User', 'UsersJob',
+            ),
+        ],
+        task_events=[
+            (
+                'Task_1', '1', '2022-12-14T15:10:00Z', 1, 'message debug',
+                '_cylc_profiler: {"cpu_time": 994, "max_rss": 40064}',
+            ),
+            (
+                'Task_1', '2', '2022-12-15T16:00:00Z', 1, 'message debug',
+                '_cylc_profiler: {"cpu_time": 99999, "max_rss": 99999}',
+            ),
+        ],
+    )
+    workflow = Tokens('~user/workflow')
+
+    ret = run_task_query(conn, workflow)
+
+    assert len(ret) == 1
+    ret = ret[0]
+    assert ret['count'] == 1
+    assert ret['total_time_quartiles'] == [600, 600, 600, 600, 600]
+    assert ret['max_rss_quartiles'] == [40064, 40064, 40064, 40064, 40064]
+    assert ret['total_cpu_time'] == 994
+
+
 def test_make_jobs_query_1():
     conn = make_db(
         task_entries=[
