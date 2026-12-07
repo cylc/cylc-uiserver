@@ -1,0 +1,1 @@
+import{pt as e,tt as t}from"./runtime-core.esm-bundler-BjIasaRZ.js";var n={type:Object,required:!1,default:()=>({})},r=`update:initialOptions`;function i(n,{props:i,emit:a},o){let s=e(i.initialOptions[n]??o);return t(s,(e,t)=>a(r,{...i.initialOptions,[n]:e}),{deep:!0}),s}export{r as n,i as r,n as t};

@@ -1,0 +1,1 @@
+function e(e,t){let n=e.indexOf(t);return n>=0&&(e.splice(n,1),!0)}var t=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-][\d:]+)?\s(.*\s*)/;function n(e){return e.match(t)?.[1]??e}export{n,e as t};
