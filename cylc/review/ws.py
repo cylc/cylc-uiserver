@@ -21,12 +21,16 @@ wsgi_app - Return a WSGI application for a web service.
 ws_cli - Parse CLI. Start/Stop ad-hoc server.
 """
 
-import os
 from glob import glob
+import os
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated
+from typing import (
+    TYPE_CHECKING,
+    Annotated,
+)
 
 import cherrypy
+
 
 if TYPE_CHECKING:
     from annotated_types import Ge
@@ -59,12 +63,13 @@ def _ws_init(service_cls, port, service_root, *args, **kwargs):
     config = _configure(service_cls)
 
     # Bandit is looking for this to have a port, but we add one below:
-    cherrypy.config["server.socket_host"] = "0.0.0.0"   # nosec B104
+    cherrypy.config["server.socket_host"] = "0.0.0.0"  # nosec B104
     if port:
         cherrypy.config["server.socket_port"] = int(port)
     port = cherrypy.server.socket_port
     log_root = os.path.expanduser(
-        LOG_ROOT_TMPL % {
+        LOG_ROOT_TMPL
+        % {
             "ns": service_cls.NS,
             "util": service_cls.UTIL,
             "host": cherrypy.server.socket_host,
@@ -80,9 +85,9 @@ def _ws_init(service_cls, port, service_root, *args, **kwargs):
         handle.write("pid=%d\n" % os.getpid())
 
     cherrypy.config["log.access_file"] = log_root + "-access.log"
-    open(cherrypy.config["log.access_file"], "w").close()   # noqa: SIM115
+    open(cherrypy.config["log.access_file"], "w").close()  # noqa: SIM115
     cherrypy.config["log.error_file"] = log_root + "-error.log"
-    open(cherrypy.config["log.error_file"], "w").close()   # noqa: SIM115
+    open(cherrypy.config["log.error_file"], "w").close()  # noqa: SIM115
 
     root = '/'
     if service_root != '/':
@@ -147,7 +152,7 @@ def _get_server_status(service_cls):
     )
     for filename in glob(log_root_glob):
         try:
-            for line in open(filename):   # noqa: SIM115
+            for line in open(filename):  # noqa: SIM115
                 key, value = line.strip().split("=", 1)
                 ret[key] = value
             break
@@ -166,8 +171,7 @@ def get_util_home(*args):
 
 
 def get_review_service_config(
-    port: 'Annotated[int, Ge(0)]' = 8042,
-    service_root: str = 'services/cylc'
+    port: 'Annotated[int, Ge(0)]' = 8042, service_root: str = 'services/cylc'
 ) -> dict:
     """Get a configuration for Cylc Review as a service.
 
@@ -181,7 +185,9 @@ def get_review_service_config(
     return {
         "name": "cylc-review",
         "command": [
-            "cylc", "review", "start",
+            "cylc",
+            "review",
+            "start",
             f"--port={port}",
             f"--service-root={service_root}",
         ],

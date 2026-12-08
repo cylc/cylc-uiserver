@@ -12,6 +12,42 @@ $ towncrier create <PR-number>.<break|feat|fix>.md --content "Short description"
 
 <!-- towncrier release notes start -->
 
+## cylc-uiserver-1.11.0 (Released 2026-12-07)
+
+[Updated cylc-ui to 3.0.0](https://github.com/cylc/cylc-ui/blob/master/CHANGES.md)
+
+### 🚀 Enhancements
+
+[#784](https://github.com/cylc/cylc-uiserver/pull/784) - Cylc Hub now loads `jupyterhub_config.py` files, and Cylc UI Server now loads
+  `jupyter_cylc_config.py` files. This allows configuration to be targeted at these
+  components specifically. There has been no change to the directories in which
+  configuration files may be located.
+
+[#878](https://github.com/cylc/cylc-uiserver/pull/878) - The GraphQL log subscription now supports a configurable `maxLines` parameter and provides structured truncation information via a `truncated` field. This allows the UI to intelligently truncate large log files and inform users which end of the file (start or end) has been omitted.
+
+### 🔧 Fixes
+
+[#917](https://github.com/cylc/cylc-uiserver/pull/917) - Increase default websocket ping interval and timeout to prevent disconnects when the server is busy.
+
+## cylc-uiserver-1.10.2 (Released 2026-11-20)
+
+### 🔧 Fixes
+
+[#918](https://github.com/cylc/cylc-uiserver/pull/918) - Fix an issue where Cylc Review was unable to access archived log files.
+
+## cylc-uiserver-1.10.1 (Released 2026-11-09)
+
+[Updated cylc-ui to 2.16.0](https://github.com/cylc/cylc-ui/blob/master/CHANGES.md)
+
+### 🔧 Fixes
+
+[#867](https://github.com/cylc/cylc-uiserver/pull/867) - Fixed logging issues:
+
+- Separated log files for UI servers run by `cylc gui` and JupyterHub - the latter now uses the name `hubapp` instead of `log`.
+- Log file rotation was not always working correctly. Log file names now rotate as `uiserver-01.log`, `uiserver-02.log` etc. (or `hubapp-01.log`, `hubapp-02.log` etc.).
+
+[#908](https://github.com/cylc/cylc-uiserver/pull/908) - Fixed a couple of issues where Cylc Review would download rather than display files.
+
 ## cylc-uiserver-1.10.0 (Released 2026-10-13)
 
 [Updated cylc-ui to 2.15.0](https://github.com/cylc/cylc-ui/blob/master/CHANGES.md)

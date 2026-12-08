@@ -14,19 +14,12 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-__version__ = "1.11.0.dev1"
+__version__ = "1.12.0.dev1"
 
 import os
 from typing import Dict
+
 from cylc.uiserver.app import CylcUIServer
-
-from cylc.uiserver.logging_util import RotatingUISFileHandler
-
-
-def init_log():
-    LOG = RotatingUISFileHandler()
-    # set up uiserver log
-    LOG.on_start()
 
 
 def _jupyter_server_extension_points():

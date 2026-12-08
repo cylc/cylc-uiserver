@@ -18,13 +18,13 @@
 from contextlib import suppress
 import json
 from multiprocessing import Process
-import pytest
 import socket
-import requests
 from time import sleep
 
-from cylc.flow import __version__ as CYLC_VERSION
+import pytest
+import requests
 
+from cylc.flow import __version__ as CYLC_VERSION
 from cylc.review.review import CylcReviewService
 from cylc.review.ws import _ws_init
 
@@ -39,21 +39,21 @@ def run_cylc_review(request):
         Server process, request to home page as json
     """
     port, timeout, service_root = request.param
-    proc = Process(target=_ws_init, kwargs={
-        'service_cls': CylcReviewService,
-        'port': port,
-        'service_root': service_root
-    })
+    proc = Process(
+        target=_ws_init,
+        kwargs={
+            'service_cls': CylcReviewService,
+            'port': port,
+            'service_root': service_root,
+        },
+    )
     proc.start()
 
     # Ensure that home-page is accessible:
     timeout_counter = 0
     req = None
     sleep(1)
-    while (
-        getattr(req, 'status_code', 1) != 200
-        and timeout_counter < timeout
-    ):
+    while getattr(req, 'status_code', 1) != 200 and timeout_counter < timeout:
         sleep(1)
         with suppress(Exception):
             req = requests.get(
@@ -66,9 +66,7 @@ def run_cylc_review(request):
 
 
 @pytest.mark.parametrize(
-    'run_cylc_review',
-    [["8666", 10, 'foo/cylc']],
-    indirect=['run_cylc_review']
+    'run_cylc_review', [["8666", 10, 'foo/cylc']], indirect=['run_cylc_review']
 )
 def test_basic_path(run_cylc_review):
     """The CLI --service-root option changes the path to Cylc Review."""
