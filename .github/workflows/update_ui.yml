@@ -27,7 +27,7 @@ jobs:
           ref: ${{ inputs.base-branch }}
 
       - name: Configure git
-        uses: cylc/release-actions/configure-git@v1
+        uses: cylc/release-actions/configure-git@v2
 
       - name: Create Branch
         run: |
