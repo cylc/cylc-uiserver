@@ -43,7 +43,7 @@ classifiers = [
     "Programming Language :: Python :: Implementation :: CPython",
 ]
 dependencies = [
-    "cylc-flow==8.7.*",
+    "cylc-flow==8.8.*",
 
     "ansimarkup>=1.0.0",
     "jupyter_server>=2.13.0",
