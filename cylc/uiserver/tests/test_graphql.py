@@ -22,8 +22,11 @@ from urllib.parse import urlencode
 import pytest
 from tornado.httpclient import HTTPClientError
 
+from cylc.flow.data_store_mgr import (
+    FAMILY_PROXIES, JOBS, TASK_PROXIES, ALL_DELTAS, WORKFLOW, DATA_TEMPLATE
+)
 from cylc.flow.id import Tokens
-from cylc.uiserver.data_store_mgr import ALL_DELTAS
+from cylc.uiserver.data_store_mgr import generate_level_topics
 from cylc.uiserver.graphql.tornado_ws import WS_PROTOCOL
 
 
@@ -572,5 +575,158 @@ async def test_subscription_deltas(
 
     # Run the stop/cleanup code
     await ws.write_message(json.dumps({"id": sub_id, "type": "complete"}))
+
+    ws.close()
+
+
+async def test_subscription_levels(cylc_uis, gql_subscription, dummy_workflow):
+    """Test data sync level with change in GraphQL subscription."""
+
+    # Start a workflow for subscription content.
+    await dummy_workflow('that')
+
+    data_store_mgr = cylc_uis.data_store_mgr
+    minimal_level = data_store_mgr.sync_level_graphql_subs['minimal']
+
+    w_tokens = Tokens(user='me', workflow='that')
+    w_id = w_tokens.id
+
+    # Test BACK COMPAT
+    assert data_store_mgr.data[w_id]['workflow'].cylc_version < '8.8'
+    assert data_store_mgr.workflow_sync_level[w_id] == (
+        DATA_TEMPLATE.keys() | minimal_level
+    )
+    # set version and levels again
+    data_store_mgr.data[w_id]['workflow'].cylc_version = '8.8'
+    # set workflow sync level
+    data_store_mgr.workflow_sync_level[w_id] = data_store_mgr._get_sync_level(
+        w_id
+    )
+
+    assert data_store_mgr.workflow_sync_level[w_id] == minimal_level
+
+    # Start a subscription
+    sub_id = "1"
+    # Including workflow in all subscriptions because that's all the data
+    # this workflow has. And you need data for a response.
+    ws = await gql_subscription(
+        *('cylc', 'subscriptions'),
+        sub={
+            "id": sub_id,
+            "type": "subscribe",
+            "payload": {
+                "query": """
+                    subscription {
+                      deltas (stripNull: true){
+                        id
+                        shutdown
+                        updated {
+                          workflow {
+                            status
+                          }
+                          taskProxies {
+                            id
+                            state
+                          }
+                        }
+                      }
+                    }
+                """
+            }
+        }
+    )
+
+    await ws.read_message()
+    assert data_store_mgr.workflow_sync_level[w_id] == {
+        WORKFLOW,
+        TASK_PROXIES
+    } | minimal_level
+
+    # Start a separate subscription
+    sub2_id = "2"
+    sub2 = {
+        "id": sub2_id,
+        "type": "subscribe",
+        "payload": {
+            "query": """
+                subscription {
+                  deltas (stripNull: true){
+                    id
+                    shutdown
+                    updated {
+                      workflow {
+                        status
+                      }
+                      jobs {
+                        id
+                      }
+                    }
+                  }
+                }
+            """
+        }
+    }
+    await ws.write_message(json.dumps(sub2))
+    await ws.read_message()
+    # Both subscriptions should contribute to the sync level
+    assert data_store_mgr.workflow_sync_level[w_id] == {
+        WORKFLOW,
+        TASK_PROXIES,
+        JOBS
+    } | minimal_level
+
+    # Stop a subscription
+    await ws.write_message(json.dumps({'id': sub_id, 'type': "complete"}))
+    await ws.read_message()
+    # That subscriptions' fields should be subtracted
+    assert data_store_mgr.workflow_sync_level[w_id] == {
+        WORKFLOW,
+        JOBS
+    } | minimal_level
+
+    # New subscription containing previously removed field
+    sub3_id = "3"
+    sub3 = {
+        "id": sub3_id,
+        "type": "subscribe",
+        "payload": {
+            "query": """
+                subscription {
+                  deltas (stripNull: true){
+                    id
+                    shutdown
+                    updated {
+                      workflow {
+                        status
+                      }
+                      familyProxies {
+                        id
+                      }
+                      taskProxies {
+                        id
+                      }
+                    }
+                  }
+                }
+            """
+        }
+    }
+    await ws.write_message(json.dumps(sub3))
+    await ws.read_message()
+    assert data_store_mgr.workflow_sync_level[w_id] == {
+        WORKFLOW,
+        TASK_PROXIES,
+        FAMILY_PROXIES,
+        JOBS
+    } | minimal_level
+
+    # subtract jobs
+    await ws.write_message(json.dumps({'id': sub2_id, 'type': "complete"}))
+    await ws.read_message()
+
+    # Criteria for ALL_DELTAS should be met
+    level = data_store_mgr.workflow_sync_level[w_id]
+    assert level == {WORKFLOW, TASK_PROXIES, FAMILY_PROXIES} | minimal_level
+    assert ALL_DELTAS.encode('utf-8') in generate_level_topics(level)
 
     ws.close()

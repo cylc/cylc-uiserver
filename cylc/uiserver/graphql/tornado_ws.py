@@ -106,6 +106,31 @@ REQ_HEADER_INFO = {
 }
 
 
+class CleanAsyncIterator:
+    """Wrap Async Generators to exit cleanly."""
+
+    def __init__(self, agen):
+        self._agen = agen
+        self._anext_task: asyncio.Task | None = None
+
+    def __aiter__(self):
+        return self
+
+    async def __anext__(self):
+        self._anext_task = asyncio.create_task(self._agen.__anext__())
+        try:
+            return await self._anext_task
+        finally:
+            self._anext_task = None
+
+    async def aclose(self):
+        if self._anext_task and not self._anext_task.done():
+            self._anext_task.cancel()
+            with suppress(asyncio.CancelledError, StopAsyncIteration):
+                await self._anext_task
+        await self._agen.aclose()
+
+
 class TornadoConnectionContext:
     def __init__(self, ws: 'SubscriptionHandler', request_context: dict):
         self.ws = ws
@@ -133,19 +158,22 @@ class TornadoConnectionContext:
         self.pending_tasks.add(task)
         task.add_done_callback(self.pending_tasks.discard)
 
-    async def unsubscribe(self, op_id: str) -> None:
-        async_iterator = self._unsubscribe(op_id)
-        if (
-            getattr(async_iterator, "future", None)
-            and async_iterator.future.cancel()
-        ):
-            await async_iterator.future
-
-    def _unsubscribe(self, op_id: str):
+    async def unsubscribe(self, op_id: str):
         async_iterator = self.remove_operation(op_id)
-        if hasattr(async_iterator, "dispose"):
+        if not async_iterator:
+            return
+
+        # Cancel any active __anext__() task/future
+        future = getattr(async_iterator, "future", None)
+        if future and future.cancel():
+            with suppress(asyncio.CancelledError):
+                await future
+
+        # Now the generator isn't actively running, close/dispose it
+        if hasattr(async_iterator, "aclose"):
+            await async_iterator.aclose()
+        elif hasattr(async_iterator, "dispose"):
             async_iterator.dispose()
-        return async_iterator
 
     async def unsubscribe_all(self):
         awaitables = [
@@ -156,8 +184,16 @@ class TornadoConnectionContext:
             task.cancel()
             awaitables.append(task)
         if awaitables:
-            with suppress(asyncio.CancelledError):
-                await asyncio.gather(*awaitables)
+            results = await asyncio.gather(*awaitables, return_exceptions=True)
+            for res in results:
+                if (
+                    isinstance(res, Exception)
+                    and not isinstance(res, asyncio.CancelledError)
+                ):
+                    self.log.exception(
+                        "Error during subscription cleanup",
+                        exc_info=res
+                    )
 
 
 class TornadoSubscriptionServer:
@@ -334,6 +370,8 @@ class TornadoSubscriptionServer:
             else:
                 iterator = execution_result.__aiter__()
                 connection_context.register_operation(op_id, iterator)
+                if hasattr(iterator, "iterator"):
+                    iterator.iterator = CleanAsyncIterator(iterator.iterator)
                 async for single_result in iterator:
                     if not connection_context.has_operation(op_id):
                         break
